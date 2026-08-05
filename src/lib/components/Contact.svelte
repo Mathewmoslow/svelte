@@ -1,5 +1,6 @@
 <script>
 	import { fade } from 'svelte/transition';
+	import posthog from 'posthog-js';
 	export let standalone = true;
 
 	let name = '';
@@ -33,6 +34,7 @@
 			}
 
 			success = true;
+			posthog.capture('contact_message_sent');
 		} catch (err) {
 			error = err.message || 'Something went wrong.';
 		} finally {

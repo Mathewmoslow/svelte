@@ -1,5 +1,6 @@
 <script>
 	import { createEventDispatcher } from 'svelte';
+	import posthog from 'posthog-js';
 	import Modal from './Modal.svelte';
 
 	export let open = false;
@@ -50,6 +51,10 @@
 			}
 
 			success = true;
+			posthog.capture('reservation_submitted', {
+				book_title: bookTitle,
+				format: format || 'unspecified'
+			});
 		} catch (err) {
 			error = err.message || 'Something went wrong.';
 		} finally {
