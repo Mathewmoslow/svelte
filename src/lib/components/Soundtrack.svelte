@@ -1,5 +1,6 @@
 <script>
 	import { fade } from 'svelte/transition';
+	import posthog from 'posthog-js';
 	import { tracks } from '$lib/data/tracks';
 
 	export let standalone = true;
@@ -27,6 +28,7 @@
 		audioPlayer.src = track.src;
 		audioPlayer.play();
 		currentTrackId = track.id;
+		posthog.capture('soundtrack_track_played', { track_id: track.id });
 	}
 
 	function handleEnded() {
@@ -34,6 +36,11 @@
 			audioPlayer.currentTime = 0;
 		}
 		currentTrackId = '';
+	}
+
+	function selectStreamingPlatform(platformId) {
+		activePlatform = platformId;
+		posthog.capture('streaming_platform_selected', { platform_id: platformId });
 	}
 </script>
 
@@ -99,7 +106,7 @@
 					<button
 						type="button"
 						class={`platform-tab ${activePlatform === platform.id ? 'active' : ''}`}
-						onclick={() => (activePlatform = platform.id)}
+						onclick={() => selectStreamingPlatform(platform.id)}
 					>
 						<span class="platform-icon">{@html platform.icon}</span>
 						{platform.label}

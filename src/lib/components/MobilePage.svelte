@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import posthog from 'posthog-js';
 	import { base } from '$app/paths';
 	import { books } from '$lib/data/books';
 	import { tracks } from '$lib/data/tracks';
@@ -30,11 +31,21 @@
 		audioPlayer.src = track.src;
 		audioPlayer.play();
 		currentTrackId = track.id;
+		posthog.capture('soundtrack_track_played', { track_id: track.id });
 	}
 
 	function handleEnded() {
 		if (audioPlayer) audioPlayer.currentTime = 0;
 		currentTrackId = '';
+	}
+
+	function selectStreamingPlatform(platformId) {
+		activePlatform = platformId;
+		posthog.capture('streaming_platform_selected', { platform_id: platformId });
+	}
+
+	function capturePurchaseLinkClick(bookTitle) {
+		posthog.capture('book_purchase_link_clicked', { book_title: bookTitle });
 	}
 
 	// Contact form
@@ -58,6 +69,7 @@
 			});
 			if (!response.ok) throw new Error('Unable to send your message.');
 			success = true;
+			posthog.capture('contact_message_sent');
 		} catch (err) {
 			error = err.message || 'Something went wrong.';
 		} finally {
@@ -92,7 +104,7 @@
 			<p class="m-book-blurb">{@html book.synopsis[0]}</p>
 			<div class="m-book-actions">
 				{#if book.cta?.primary?.href}
-					<a class="m-btn" href={book.cta.primary.href} target="_blank" rel="noreferrer">{book.cta.primary.label}</a>
+					<a class="m-btn" href={book.cta.primary.href} target="_blank" rel="noreferrer" onclick={() => capturePurchaseLinkClick(book.title)}>{book.cta.primary.label}</a>
 				{:else if book.cta?.primary?.action === 'reserve'}
 					<a class="m-btn" href="#contact">{book.cta.primary.label}</a>
 				{/if}
@@ -129,7 +141,7 @@
 					class="m-platform-tab"
 					class:active={activePlatform === p.id}
 					type="button"
-					onclick={() => (activePlatform = p.id)}
+					onclick={() => selectStreamingPlatform(p.id)}
 				>{p.label}</button>
 			{/each}
 		</div>

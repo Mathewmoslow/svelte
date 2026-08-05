@@ -1,5 +1,6 @@
 <script>
 	import { fade } from 'svelte/transition';
+	import posthog from 'posthog-js';
 	import CassettePlayer from './CassettePlayer.svelte';
 	import PeekModal from './PeekModal.svelte';
 	import ReserveModal from './ReserveModal.svelte';
@@ -18,16 +19,23 @@
 		activeCassette = nextCassette;
 		if (nextCassette) {
 			cassetteAutoplayToken += 1;
+			posthog.capture('book_audio_opened', { book_id: bookId });
 		}
 	}
 
 	function openPeek(book) {
 		peekBook = book;
+		posthog.capture('book_preview_opened', { book_title: book.title });
 	}
 
 	function openReserve(title) {
 		reserveBookTitle = title;
 		reserveOpen = true;
+		posthog.capture('reservation_interest_opened', { book_title: title });
+	}
+
+	function capturePurchaseLinkClick(bookTitle) {
+		posthog.capture('book_purchase_link_clicked', { book_title: bookTitle });
 	}
 </script>
 
@@ -55,7 +63,7 @@
 						</div>
 						<div class="book-meta">
 							{#if book.cta?.primary?.href}
-								<a class="book-action" href={book.cta.primary.href} rel="noreferrer">{book.cta.primary.label}</a>
+								<a class="book-action" href={book.cta.primary.href} rel="noreferrer" onclick={() => capturePurchaseLinkClick(book.title)}>{book.cta.primary.label}</a>
 							{:else if book.cta?.primary?.action === 'reserve'}
 								<button type="button" class="book-action" onclick={() => openReserve(book.title)}>
 									{book.cta.primary.label}
